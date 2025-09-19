@@ -264,7 +264,15 @@ function gameOver() {
     playSFX(sounds.splash);
     activeFishes.forEach(f => scene.remove(f));
     activeFishes = [];
-
+    (async () => {
+        try {
+            const blob = await stopRecording();
+            if (blob && window.websim?.upload) {
+                const file = new File([blob], `replay_${Date.now()}.webm`, { type: blob.type || 'video/webm' });
+                window.__lastReplayUrl = await window.websim.upload(file);
+            }
+        } catch (e) { console.warn('Replay upload failed:', e); }
+    })();
     setTimeout(() => {
         const goScreen = document.getElementById('game-over-screen');
         if (goScreen) {
