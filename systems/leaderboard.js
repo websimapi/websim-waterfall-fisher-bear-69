@@ -7,9 +7,9 @@ function getLocalScores() {
   try { return JSON.parse(localStorage.getItem(LS_KEY)) || []; } catch { return []; }
 }
 function saveLocalScores(arr) { localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
-export function addLocalScore(score) {
+export function addLocalScore(score, clipUrl = null) {
   const arr = getLocalScores();
-  arr.push({ score, at: Date.now() });
+  arr.push({ score, at: Date.now(), clipUrl });
   arr.sort((a,b)=>b.score-a.score);
   saveLocalScores(arr.slice(0, 50));
   renderLocal();
@@ -18,10 +18,11 @@ function renderLocal() {
   const list = document.getElementById('local-scores'); if (!list) return;
   const arr = getLocalScores().slice(0, 10);
   list.innerHTML = '';
-  arr.forEach((e,i)=>{
+  arr.forEach((e)=>{
     const li = document.createElement('li');
     const d = new Date(e.at);
-    li.textContent = `${e.score} — ${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+    li.textContent = `${e.score} — ${d.toLocaleDateString()} ${d.toLocaleTimeString()} `;
+    if (e.clipUrl) { const a=document.createElement('a'); a.textContent='▶ Watch'; a.href=e.clipUrl; a.target='_blank'; li.appendChild(a); }
     list.appendChild(li);
   });
 }
@@ -62,6 +63,7 @@ async function ensureMyRecord() {
 export async function submitScoreToDB(score, replayUrl) {
   try {
     await ensureMyRecord();
+    if (window.__replayUploadPromise) { try { await window.__replayUploadPromise; } catch {} }
     const coll = room.collection('player_v1');
     let data = {};
     try { data = JSON.parse(myRecord.data || '{}'); } catch { data = {}; }

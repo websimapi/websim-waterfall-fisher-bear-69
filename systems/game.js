@@ -239,7 +239,7 @@ function startGame() {
 function gameOver() {
     gameState.current = 'GAME_OVER';
     document.getElementById('final-score').innerText = gameState.score;
-    addLocalScore(gameState.score);
+    /* remove: addLocalScore(gameState.score); */
 
     if (gameState.score > playerProgress.highScore) {
         playerProgress.highScore = gameState.score;
@@ -269,9 +269,13 @@ function gameOver() {
             const blob = await stopRecording();
             if (blob && window.websim?.upload) {
                 const file = new File([blob], `replay_${Date.now()}.webm`, { type: blob.type || 'video/webm' });
-                window.__lastReplayUrl = await window.websim.upload(file);
+                window.__replayUploadPromise = window.websim.upload(file).then((url)=>{ window.__lastReplayUrl = url; return url; });
+                const url = await window.__replayUploadPromise;
+                addLocalScore(gameState.score, url);
+            } else {
+                addLocalScore(gameState.score, null);
             }
-        } catch (e) { console.warn('Replay upload failed:', e); }
+        } catch (e) { console.warn('Replay upload failed:', e); addLocalScore(gameState.score, null); }
     })();
     setTimeout(() => {
         const goScreen = document.getElementById('game-over-screen');
