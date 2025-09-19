@@ -19,14 +19,17 @@ function stopRecordingSync() {
 
 export function stopRecording() {
   return new Promise((resolve) => {
-    if (!recorder) return resolve(null);
+    const rec = recorder;
+    if (!rec) return resolve(null);
     const onStop = () => {
-      recorder.removeEventListener('stop', onStop);
+      rec.removeEventListener('stop', onStop);
       const blob = new Blob(chunks, { type: 'video/webm' });
       chunks = [];
+      try { stream?.getTracks?.().forEach(t => t.stop()); } catch {}
+      recorder = null; stream = null;
       resolve(blob);
     };
-    recorder.addEventListener('stop', onStop);
-    stopRecordingSync();
+    rec.addEventListener('stop', onStop);
+    try { rec.stop(); } catch { onStop(); }
   });
 }
